@@ -1,0 +1,28 @@
+nextflow_process {
+
+    name "FASTP"
+    script "../../modules/local/fastp.nf"
+    process "FASTP"
+
+    test("single-end reads give one trimmed file") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'SE', single_end: true ],
+                    [ file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz') ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert file(process.out.reads[0][1]).name == 'SE.trim.fastq.gz'
+        }
+    }
+}

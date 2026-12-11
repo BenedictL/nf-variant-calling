@@ -1,0 +1,44 @@
+nextflow_pipeline {
+    name "Whole pipeline"
+    script "../main.nf"
+
+    test("test data runs end to end and gives the expected calls") {
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().size() == 15
+            assert path("$outputDir/multiqc/multiqc_report.html").exists()
+
+            def calls = path("$outputDir/variants/SAMPLE1.vcf.gz").linesGzip.findAll { !it.startsWith('#') }
+            assert calls.size() == 12
+            assert calls.findAll { it.split('\t')[6] == 'PASS' }.collect { it.split('\t')[1] } == ['18807']
+
+            // guards the orf1ab frameshift fix in assets/sarscov2_test.gtf
+            def annotated = path("$outputDir/annotation/SAMPLE1.ann.vcf").text
+            assert annotated.contains('p.Leu1783Leu')
+            assert annotated.contains('p.Ala517Thr')
+        }
+    }
+
+    test("stub run without a gene file skips annotation") {
+        options "-stub-run"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gtf    = null
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().size() == 12
+            assert !file("$outputDir/annotation").exists()
+        }
+    }
+}

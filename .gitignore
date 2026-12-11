@@ -1,0 +1,6 @@
+work/
+.nf-test/
+results*/
+.nextflow*
+*.log
+.DS_Store

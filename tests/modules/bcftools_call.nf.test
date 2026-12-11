@@ -1,0 +1,34 @@
+nextflow_process {
+
+    name "BCFTOOLS_CALL"
+    script "../../modules/local/bcftools_call.nf"
+    process "BCFTOOLS_CALL"
+
+    test("an impossible depth threshold marks every call LowQual") {
+
+        when {
+            params {
+                outdir    = "$outputDir"
+                min_depth = 100000
+            }
+            process {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2'
+                input[0] = [
+                    [ id: 'BAMTEST' ],
+                    file(base + '/illumina/bam/test.paired_end.sorted.bam'),
+                    file(base + '/illumina/bam/test.paired_end.sorted.bam.bai')
+                ]
+                input[1] = file(base + '/genome/genome.fasta')
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def calls = path(process.out.vcf[0][1]).linesGzip.findAll { !it.startsWith('#') }
+            assert calls.size() > 0
+            assert calls.every { it.split('\t')[6] == 'LowQual' }
+        }
+    }
+}
