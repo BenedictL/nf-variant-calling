@@ -28,6 +28,9 @@ nextflow run . -profile test,docker
 nextflow run . -profile docker --input samplesheet.csv --fasta genome.fasta --gtf genes.gtf --outdir results
 ```
 
+For amplicon (PCR) data, add `--primer_bed primers.bed` to trim primers with iVar. The BED file must match the
+primer kit and use the same reference as `--fasta`.
+
 Samplesheet (leave `fastq_2` empty for single-end reads):
 
 ```csv
@@ -35,7 +38,7 @@ sample,fastq_1,fastq_2
 S1,/path/S1_R1.fastq.gz,/path/S1_R2.fastq.gz
 ```
 
-Results appear in `results/`: `fastqc/`, `fastp/`, `alignment/` (BAM, BAI, flagstat), `variants/` (VCF, index, stats; set `--ploidy`, default 2; calls under `--min_qual` 20 or `--min_depth` 10 are marked `LowQual`, and MultiQC counts only `PASS`), `annotation/` (with `--gtf`: annotated VCF and SnpEff stats, covering all calls including `LowQual`), `multiqc/multiqc_report.html`, and
+Results appear in `results/`: `fastqc/`, `fastp/`, `alignment/` (BAM, BAI, flagstat), `primer_trim/` (iVar log, with `--primer_bed`), `variants/` (VCF, index, stats; set `--ploidy`, default 2; up to `--max_depth` 10000 reads per position; calls under `--min_qual` 20 or `--min_depth` 10 are marked `LowQual`, and MultiQC counts only `PASS`), `annotation/` (with `--gtf`: annotated VCF and SnpEff stats, covering all calls including `LowQual`), `multiqc/multiqc_report.html`, and
 `pipeline_info/` (timeline, resource report, trace).
 
 ## Quick wiring check without any tools installed

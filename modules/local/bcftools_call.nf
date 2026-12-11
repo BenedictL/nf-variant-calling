@@ -17,7 +17,7 @@ process BCFTOOLS_CALL {
     script:
     """
     set -o pipefail
-    bcftools mpileup -f ${fasta} -a FORMAT/AD,FORMAT/DP -Ou ${bam} \\
+    bcftools mpileup --max-depth ${params.max_depth} -f ${fasta} -a FORMAT/AD,FORMAT/DP -Ou ${bam} \\
         | bcftools call --multiallelic-caller --variants-only --ploidy ${params.ploidy} -Ou \\
         | bcftools filter --soft-filter LowQual --exclude 'QUAL<${params.min_qual} || FORMAT/DP<${params.min_depth}' -Oz -o ${meta.id}.vcf.gz
     bcftools index --tbi ${meta.id}.vcf.gz

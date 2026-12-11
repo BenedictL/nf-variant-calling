@@ -1,0 +1,28 @@
+nextflow_process {
+
+    name "IVAR_TRIM"
+    script "../../modules/local/ivar_trim.nf"
+    process "IVAR_TRIM"
+
+    test("primer trimming runs and reports what it trimmed") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2'
+                input[0] = [ [ id: 'BAMTEST' ], file(base + '/illumina/bam/test.paired_end.sorted.bam') ]
+                input[1] = file(base + '/genome/bed/test.bed')
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert file(process.out.bam[0][1]).name == 'BAMTEST.trimmed.bam'
+            assert path(process.out.log[0][1]).text.contains('Trimmed primers')
+        }
+    }
+}

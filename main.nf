@@ -9,6 +9,7 @@ include { SAMTOOLS_INDEX } from './modules/local/samtools_index'
 include { BCFTOOLS_CALL  } from './modules/local/bcftools_call'
 include { SNPEFF_BUILD   } from './modules/local/snpeff_build'
 include { SNPEFF_ANN     } from './modules/local/snpeff_ann'
+include { IVAR_TRIM      } from './modules/local/ivar_trim'
 
 workflow {
     if (!params.input) {
@@ -35,7 +36,14 @@ workflow {
 
     BWA_INDEX(file(params.fasta, checkIfExists: true))
     BWA_MEM(FASTP.out.reads, BWA_INDEX.out.index)
-    SAMTOOLS_INDEX(BWA_MEM.out.bam)
+    ch_bam = BWA_MEM.out.bam
+    ch_ivar_logs = channel.empty()
+    if (params.primer_bed) {
+        IVAR_TRIM(ch_bam, file(params.primer_bed, checkIfExists: true))
+        ch_bam = IVAR_TRIM.out.bam
+        ch_ivar_logs = IVAR_TRIM.out.log.map { _meta, log -> log }
+    }
+    SAMTOOLS_INDEX(ch_bam)
 
     BCFTOOLS_CALL(SAMTOOLS_INDEX.out.bam_bai, file(params.fasta, checkIfExists: true))
 
@@ -51,6 +59,7 @@ workflow {
         .mix( SAMTOOLS_INDEX.out.flagstat.map { _meta, flagstat -> flagstat } )
         .mix( BCFTOOLS_CALL.out.stats.map { _meta, stats -> stats } )
         .mix( ch_snpeff_stats )
+        .mix( ch_ivar_logs )
         .collect()
 
     MULTIQC(ch_multiqc_files)
